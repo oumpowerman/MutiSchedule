@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // System-wide helpers and validations
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity 1: Account validation rules
+    function isValidAccount(data) {
+      return data.keys().hasAll(['id', 'platform', 'name', 'handle', 'status', 'userId'])
+        && data.keys().size() <= 10
+        && data.id is string && data.id.size() <= 128
+        && data.platform is string && data.platform.size() <= 20
+        && (data.platform == 'facebook' || data.platform == 'instagram' || data.platform == 'youtube' || data.platform == 'tiktok' || data.platform == 'x')
+        && data.name is string && data.name.size() <= 128
+        && data.handle is string && data.handle.size() <= 128
+        && (data.avatar == null || (data.avatar is string && data.avatar.size() <= 1000))
+        && (data.followers == null || data.followers is int || data.followers is float)
+        && (data.channelGroup == null || (data.channelGroup is string && data.channelGroup.size() <= 128))
+        && data.status is string && (data.status == 'connected' || data.status == 'disconnected')
+        && data.userId == request.auth.uid;
+    }
+
+    // Entity 2: Post validation rules
+    function isValidPost(data) {
+      return data.keys().hasAll(['id', 'title', 'content', 'platforms', 'scheduledAt', 'status', 'category', 'userId'])
+        && data.keys().size() <= 15
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() <= 256
+        && data.content is string && data.content.size() <= 10000
+        && (data.mediaUrl == null || (data.mediaUrl is string && data.mediaUrl.size() <= 1000))
+        && data.platforms is list && data.platforms.size() <= 5
+        && data.scheduledAt is string && data.scheduledAt.size() <= 64
+        && data.status is string && (data.status == 'draft' || data.status == 'scheduled' || data.status == 'published' || data.failed == 'failed')
+        && data.category is string && (data.category == 'promotion' || data.category == 'engagement' || data.category == 'knowledge' || data.category == 'lifestyle')
+        && (data.accountId == null || (data.accountId is string && data.accountId.size() <= 128))
+        && (data.pushBoost == null || data.pushBoost is bool)
+        && data.userId == request.auth.uid;
+    }
+
+    // Entity 3: Alert validation rules
+    function isValidAlert(data) {
+      return data.keys().hasAll(['id', 'type', 'title', 'message', 'timestamp', 'read', 'userId'])
+        && data.keys().size() <= 8
+        && data.id is string && data.id.size() <= 128
+        && data.type is string && (data.type == 'success' || data.type == 'warning' || data.type == 'info' || data.type == 'ai')
+        && data.title is string && data.title.size() <= 256
+        && data.message is string && data.message.size() <= 2048
+        && data.timestamp is string && data.timestamp.size() <= 64
+        && data.read is bool
+        && data.userId == request.auth.uid;
+    }
+
+    // Rules for accounts/{accountId}
+    match /accounts/{accountId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(accountId) 
+        && isValidAccount(incoming());
+        
+      allow update: if isSignedIn() 
+        && isValidId(accountId) 
+        && isValidAccount(incoming()) 
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id;
+        
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Rules for posts/{postId}
+    match /posts/{postId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(postId) 
+        && isValidPost(incoming());
+        
+      allow update: if isSignedIn() 
+        && isValidId(postId) 
+        && isValidPost(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id;
+        
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // Rules for alerts/{alertId}
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(alertId) 
+        && isValidAlert(incoming());
+        
+      allow update: if isSignedIn() 
+        && isValidId(alertId) 
+        && isValidAlert(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id;
+        
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}

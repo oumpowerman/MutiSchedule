@@ -1,0 +1,6 @@
+{
+  "name": "Multi-Platform Social Scheduler & Analytics",
+  "description": "ระบบจัดการ สเก็ตดิว และวิเคราะห์โพสต์สื่อสังคมออนไลน์แบบเรียลไทม์ครบครันทุกแพลตฟอร์ม",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

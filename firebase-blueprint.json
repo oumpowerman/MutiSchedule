@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "account": {
+      "title": "SocialAccount",
+      "description": "Connected social media channels managed by the system",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "platform": { "type": "string", "enum": ["facebook", "instagram", "youtube", "tiktok", "x"] },
+        "name": { "type": "string" },
+        "handle": { "type": "string" },
+        "avatar": { "type": "string" },
+        "followers": { "type": "number" },
+        "channelGroup": { "type": "string" },
+        "status": { "type": "string", "enum": ["connected", "disconnected"] },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "platform", "name", "handle", "status", "userId"]
+    },
+    "post": {
+      "title": "PostDraft",
+      "description": "Multi-platform scheduled posts and draft content",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "platforms": { "type": "array" },
+        "scheduledAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "published", "failed"] },
+        "category": { "type": "string", "enum": ["promotion", "engagement", "knowledge", "lifestyle"] },
+        "accountId": { "type": "string" },
+        "pushBoost": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "content", "platforms", "scheduledAt", "status", "category", "userId"]
+    },
+    "alert": {
+      "title": "RealtimeAlert",
+      "description": "System status updates and AI tips/alerts for the creator",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["success", "warning", "info", "ai"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "read": { "type": "boolean" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "type", "title", "message", "timestamp", "read", "userId"]
+    }
+  },
+  "firestore": {
+    "accounts/{accountId}": {
+      "schema": "account",
+      "description": "Connected social accounts grouped by userId"
+    },
+    "posts/{postId}": {
+      "schema": "post",
+      "description": "Posts created by users"
+    },
+    "alerts/{alertId}": {
+      "schema": "alert",
+      "description": "Realtime alerts and recommendations"
+    }
+  }
+}
